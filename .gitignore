@@ -1,0 +1,26 @@
+# secrets
+.env
+*.pem
+*.key
+
+# python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.sqlite3
+
+# node
+node_modules/
+dist/
+
+# django
+staticfiles/
+media/
+
+# editor and system
+.vscode/
+.idea/
+.DS_Store
+*.log
