@@ -24,3 +24,6 @@ media/
 .idea/
 .DS_Store
 *.log
+backend/knowledge/*
+!backend/knowledge/.gitkeep
+backend/eval_results.csv
