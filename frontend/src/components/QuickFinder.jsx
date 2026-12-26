@@ -22,7 +22,7 @@ export default function QuickFinder({ show, onClose }) {
     onClose();
     setQuery("");
     setIndex(0);
-    navigate(`/units/${unit.id}`);
+    navigate(`/units/${encodeURIComponent(unit.id)}`);
   };
 
   const onKeyDown = (e) => {
@@ -56,7 +56,9 @@ export default function QuickFinder({ show, onClose }) {
           {results.map((u, i) => (
             <ListGroup.Item action active={i === index} key={u.id} onClick={() => go(u)}>
               {u.name}
-              <small className="ms-2">{u.type === "office" ? "Office" : u.college}</small>
+              <small className="ms-2">
+                {u.updates} published {u.updates === 1 ? "update" : "updates"}
+              </small>
             </ListGroup.Item>
           ))}
           {results.length === 0 && <ListGroup.Item>No match found.</ListGroup.Item>}

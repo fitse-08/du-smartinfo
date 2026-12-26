@@ -1,21 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, ButtonGroup, Form, Spinner } from "react-bootstrap";
+import { Alert, Form, Spinner } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import { listUnits } from "../../api/client.js";
-import { matchUnit } from "../../utils/matchUnit.js";
-import UnitCard from "../../components/UnitCard.jsx";
-
-const FILTERS = [
-  ["all", "All"],
-  ["department", "Departments"],
-  ["office", "Offices and services"],
-];
 
 export default function DirectoryPage() {
   const [units, setUnits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [type, setType] = useState("all");
 
   useEffect(() => {
     listUnits()
@@ -24,19 +16,18 @@ export default function DirectoryPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const groups = useMemo(() => {
-    const shown = units.filter((u) => (type === "all" || u.type === type) && matchUnit(u, query));
-    const byGroup = {};
-    shown.forEach((u) => {
-      const key = u.type === "office" ? "Administration and services" : u.college;
-      (byGroup[key] = byGroup[key] || []).push(u);
-    });
-    return Object.entries(byGroup).sort(([a], [b]) => a.localeCompare(b));
-  }, [units, query, type]);
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return units;
+    return units.filter((u) => u.name.toLowerCase().includes(needle));
+  }, [units, query]);
 
   return (
     <>
       <h1>Departments and offices</h1>
+      <p className="text-muted">
+        Browse departments and offices that currently have published updates.
+      </p>
       <Form.Group className="my-3" controlId="directory-search">
         <Form.Label className="visually-hidden">Find a department or office</Form.Label>
         <Form.Control
@@ -45,17 +36,6 @@ export default function DirectoryPage() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </Form.Group>
-      <ButtonGroup aria-label="Filter by type" className="mb-3">
-        {FILTERS.map(([value, label]) => (
-          <Button
-            key={value}
-            variant={type === value ? "primary" : "outline-primary"}
-            onClick={() => setType(value)}
-          >
-            {label}
-          </Button>
-        ))}
-      </ButtonGroup>
 
       {loading && (
         <Spinner animation="border" role="status">
@@ -63,24 +43,23 @@ export default function DirectoryPage() {
         </Spinner>
       )}
       {error && <Alert variant="danger">{error}</Alert>}
-      {!loading && !error && groups.length === 0 && (
-        <p className="text-muted">No department or office matches your search.</p>
+      {!loading && !error && filtered.length === 0 && (
+        <Alert variant="light" className="border text-muted">
+          No department or office currently has matching published updates.
+        </Alert>
       )}
-      {groups.map(([name, list]) => (
-        <section key={name}>
-          <h2 className="h5 mt-4">{name}</h2>
-          <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
-            {list.map((u) => (
-              <div className="col" key={u.id}>
-                <UnitCard unit={u} />
-              </div>
-            ))}
+      <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+        {filtered.map((u) => (
+          <div className="col" key={u.id}>
+            <Link className="unit-card" to={`/units/${encodeURIComponent(u.id)}`}>
+              <b>{u.name}</b>
+              <span className="small text-muted">
+                {u.updates} published {u.updates === 1 ? "update" : "updates"}
+              </span>
+            </Link>
           </div>
-        </section>
-      ))}
-      <p className="text-muted small mt-4">
-        Is your department missing? Department staff can request an account to publish information.
-      </p>
+        ))}
+      </div>
     </>
   );
 }
