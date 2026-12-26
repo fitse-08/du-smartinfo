@@ -3,9 +3,23 @@ import { Link, useParams } from "react-router-dom";
 import { Alert, Badge, Card, Spinner } from "react-bootstrap";
 import { getUnit } from "../../api/client.js";
 
+function formatDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString();
+}
+
+function formatAvailability(startDate, endDate) {
+  if (!startDate && !endDate) return "Availability dates: ongoing";
+  if (startDate && !endDate) return `Available from ${formatDate(startDate)}`;
+  if (!startDate && endDate) return `Available until ${formatDate(endDate)}`;
+  return `Availability dates: ${formatDate(startDate)} – ${formatDate(endDate)}`;
+}
+
 export default function UnitPage() {
   const { id } = useParams();
   const [unit, setUnit] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -19,49 +33,58 @@ export default function UnitPage() {
       })
       .catch((e) => {
         if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
   }, [id]);
 
-  if (error) return <Alert variant="danger">{error}</Alert>;
-  if (!unit || unit.id !== id) {
+  if (loading) {
     return (
       <Spinner animation="border" role="status">
         <span className="visually-hidden">Loading</span>
       </Spinner>
     );
   }
+  if (error) return <Alert variant="danger">{error}</Alert>;
 
   return (
     <>
-      <p><Link to="/departments">Back to departments and offices</Link></p>
+      <p>
+        <Link to="/departments">Back to departments and offices</Link>
+      </p>
       <h1>{unit.name}</h1>
-      <p className="text-muted">{unit.type === "office" ? "Office or service" : unit.college}</p>
-      <Card className="mb-4">
-        <Card.Body>
-          <Card.Title as="h2" className="h5">Contact</Card.Title>
-          <div>{unit.contact.place}</div>
-          <div>{unit.contact.phone}</div>
-          <div>{unit.contact.email}</div>
-        </Card.Body>
-      </Card>
-      <h2 className="h5">Latest approved information</h2>
-      <div className="row row-cols-1 row-cols-md-2 g-3">
-        {unit.items.map((i) => (
-          <div className="col" key={i.id}>
-            <Card className="h-100">
-              <Card.Body>
-                <Badge bg="success" className="mb-2">{i.kind}</Badge>
-                <Card.Title as="h3" className="h6">{i.title}</Card.Title>
-                <Card.Text>{i.body}</Card.Text>
-                <small className="text-muted">Approved by {unit.name}, {i.date}</small>
-              </Card.Body>
-            </Card>
-          </div>
-        ))}
-      </div>
+      <p className="text-muted">Published updates currently within their availability dates.</p>
+
+      {unit.items.length === 0 ? (
+        <Alert variant="light" className="border text-muted">
+          No published updates are currently available for this unit.
+        </Alert>
+      ) : (
+        <div className="row row-cols-1 row-cols-md-2 g-3">
+          {unit.items.map((item) => (
+            <div className="col" key={item.id}>
+              <Card className="h-100 du-doc-card">
+                <Card.Body className="d-flex flex-column gap-2">
+                  <div className="d-flex flex-wrap gap-2">
+                    <Badge bg="success">{item.category || "Announcements"}</Badge>
+                  </div>
+                  <Card.Title as="h2" className="h6 mb-0">
+                    {item.title}
+                  </Card.Title>
+                  <div className="small text-muted mt-auto pt-2">
+                    <div>{formatAvailability(item.start_date, item.end_date)}</div>
+                    <div>Published {formatDate(item.created_at)}</div>
+                  </div>
+                </Card.Body>
+              </Card>
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }
